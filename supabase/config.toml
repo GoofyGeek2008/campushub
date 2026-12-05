@@ -1,0 +1,7 @@
+project_id = "campushub"
+
+[functions.campus-buddy]
+verify_jwt = true
+
+[functions.cleanup-event-images]
+verify_jwt = false

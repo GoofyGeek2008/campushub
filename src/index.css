@@ -1,0 +1,349 @@
+/* Prototype "Aurora" design system (copied from the HTML prototype).
+   It stays ABOVE the Tailwind directives, as with the CDN, so utilities such as `hidden` can override it. */
+:root {
+  --accent: #F59E0B;
+  --accent-fg: #0D0904;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #0D0904;
+  color: #FFFBEB;
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.text-accent {
+  color: var(--accent);
+}
+.bg-accent {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+}
+.border-accent {
+  border-color: var(--accent);
+}
+.bg-accent-soft {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Fluid hero gradient text in warm gold & ivory */
+.hero-gradient-text {
+  background: linear-gradient(100deg, #FFFBEB 15%, #FDE68A 55%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Golden ambient particle background layer */
+.particle-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 26%, rgba(245, 158, 11, 0.22), transparent 44%),
+    radial-gradient(circle at 82% 72%, rgba(217, 119, 6, 0.18), transparent 46%),
+    radial-gradient(circle at 50% 50%, rgba(120, 72, 12, 0.16), transparent 65%),
+    #0D0904;
+}
+
+.particle-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 26%,
+    rgba(10, 6, 2, 0.72) 100%
+  );
+}
+
+/* Animated editorial text link with sliding underline */
+.editorial-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.editorial-link:hover::after,
+.editorial-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Staggered fade-up on mount */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  opacity: 0;
+  animation: fadeUp 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--stagger, 0) * 65ms);
+}
+
+/* Gentle 3D ambient float */
+@keyframes ambientFloat {
+  0%, 100% {
+    transform: translateY(0px) rotateZ(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotateZ(0.4deg);
+  }
+}
+.ambient-float {
+  animation: ambientFloat 6.5s ease-in-out infinite;
+}
+
+/* Scroll reveal rows */
+.reveal-row {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 220ms ease;
+}
+.reveal-row.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Soft pulse on urgent (<3d) deadline dot */
+@keyframes urgentPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.5);
+    opacity: 0.55;
+  }
+}
+.urgent-pulse {
+  animation: urgentPulse 2.1s ease-in-out infinite;
+}
+
+/* Thin top loading bar */
+@keyframes progressSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+.progress-line-bar {
+  animation: progressSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Smooth height + opacity expansion for inline row preview */
+.expand-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 250ms ease;
+}
+.expand-grid.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.expand-inner {
+  overflow: hidden;
+}
+
+/* Modal & chat scale-fade entrance */
+@keyframes panelPop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-panel-pop {
+  animation: panelPop 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Chat Bot User Interface classes in golden theme */
+.headerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(22, 16, 8, 0.95));
+  border-bottom: 1px solid rgba(245, 158, 11, 0.22);
+}
+.headerBar .user-photo {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 1.5px solid var(--accent);
+  background: #1E160B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+.headerBar .title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFBEB;
+  letter-spacing: -0.01em;
+}
+.chatbox {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  background: rgba(13, 9, 4, 0.78);
+}
+.chatlogs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.chat {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.chat.friend .user-photo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: #1E160B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.chat.friend .chat-message {
+  background: #1A1208;
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  color: #FFFBEB;
+  padding: 10px 13px;
+  border-radius: 2px 12px 12px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  max-width: 85%;
+}
+.chat.self {
+  flex-direction: row-reverse;
+}
+.chat.self .chat-message {
+  background: var(--accent);
+  color: #0D0904;
+  font-weight: 500;
+  padding: 10px 13px;
+  border-radius: 12px 2px 12px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  max-width: 85%;
+}
+.chat-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #140E06;
+  border-top: 1px solid rgba(245, 158, 11, 0.22);
+}
+.chat-form #inputDiv {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.chat-form textarea.input {
+  width: 100%;
+  resize: none;
+  background: #0D0904;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: #FFFBEB;
+  font-size: 12.5px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 180ms ease;
+}
+.chat-form textarea.input:focus {
+  border-color: var(--accent);
+}
+.chat-form #chat-form-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .ambient-float,
+  .reveal-row,
+  .urgent-pulse,
+  .progress-line-bar,
+  .animate-panel-pop,
+  .expand-grid,
+  .editorial-link::after {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+/* Confetti for a completed prep checklist */
+@keyframes confettiFall {
+  from { transform: translate3d(0, -20px, 0) rotate(0deg); opacity: 1; }
+  to { transform: translate3d(var(--drift), 105vh, 0) rotate(720deg); opacity: 0; }
+}
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.5, 1);
+  animation-fill-mode: forwards;
+}
+
+/* Stories-style organiser rail */
+.rail-ring {
+  background: conic-gradient(from 210deg, var(--accent), #fde68a, #ea580c, var(--accent));
+}
+.rail-scroll { scrollbar-width: none; }
+.rail-scroll::-webkit-scrollbar { display: none; }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
