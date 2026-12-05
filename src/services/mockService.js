@@ -253,6 +253,10 @@ export const mockService = {
     return mockStore.opportunities.map((o) => ({ ...o }));
   },
 
+  subscribeToOpportunities() {
+    return () => {};
+  },
+
   // Keyword heuristic. The embedding-based version replaces this in the AI phase.
   async getMatches(profile, resumeText, opportunities) {
     await simulateLatency(460);

@@ -123,8 +123,8 @@ function matchesTerm(text, term) {
 async function ensureImage(file) {
   if (!file) return;
   const isJpeg = file.type === 'image/jpeg' || /\.(jpe?g)$/i.test(file.name);
-  if (!isJpeg) throw new Error('Event images must be JPEG files.');
-  if (file.size > MAX_IMAGE_BYTES) throw new Error('Event images must be 5 MB or smaller.');
+  if (!isJpeg) throw new Error('Opportunity images must be JPEG files.');
+  if (file.size > MAX_IMAGE_BYTES) throw new Error('Opportunity images must be 5 MB or smaller.');
 }
 
 export const supabaseService = {
@@ -222,6 +222,34 @@ export const supabaseService = {
       .order('created_at', { ascending: false });
     throwIfError(error);
     return data.map(toOpportunity);
+  },
+
+  subscribeToOpportunities(onChange, onError) {
+    let failureReported = false;
+    const channel = getClient()
+      .channel('public-opportunities')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'opportunities' },
+        () => onChange()
+      )
+      .subscribe((status, error) => {
+        if (status === 'SUBSCRIBED') {
+          failureReported = false;
+          return;
+        }
+        if (
+          (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') &&
+          !failureReported
+        ) {
+          failureReported = true;
+          onError?.(new Error(error?.message || `Supabase Realtime status: ${status}`));
+        }
+      });
+
+    return () => {
+      void getClient().removeChannel(channel);
+    };
   },
 
   async getMatches(profile, resumeText, opportunities) {
@@ -492,13 +520,21 @@ export const supabaseService = {
     const { data, error } = await getClient()
       .from('site_settings')
       .select('site_name,accent_color,hero_headline,hero_subheadline')
-      .eq('id', true)
+      .limit(1)
       .maybeSingle();
     throwIfError(error);
     return data || { ...CONSTANTS.DEFAULT_SITE_SETTINGS };
   },
 
   async saveSiteSettings(settings) {
+    const { data: current, error: findError } = await getClient()
+      .from('site_settings')
+      .select('id')
+      .limit(1)
+      .maybeSingle();
+    throwIfError(findError);
+    if (!current) throw new Error('Site settings row is missing.');
+
     const { data, error } = await getClient()
       .from('site_settings')
       .update({
@@ -507,7 +543,7 @@ export const supabaseService = {
         hero_headline: settings.hero_headline,
         hero_subheadline: settings.hero_subheadline,
       })
-      .eq('id', true)
+      .eq('id', current.id)
       .select('site_name,accent_color,hero_headline,hero_subheadline')
       .single();
     throwIfError(error);

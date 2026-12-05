@@ -35,8 +35,8 @@
  * @property {string} deadline           ISO date
  * @property {string} posted_by
  * @property {number[]|null} embedding
- * @property {string|null} image_url       Public JPEG URL for an event post
- * @property {string|null} image_path      Supabase Storage path; cleared after ends_at
+ * @property {string|null} image_url       Public JPEG URL for an opportunity
+ * @property {string|null} image_path      Supabase Storage path for the opportunity image
  *
  * @typedef {Object} Match
  * @property {string} opportunity_id

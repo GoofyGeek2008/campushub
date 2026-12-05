@@ -24,7 +24,7 @@ export function OpportunityPostArtwork({ opportunity }) {
       {opportunity.image_url ? (
         <img
           src={opportunity.image_url}
-          alt={`Event artwork for ${opportunity.title}`}
+          alt={`Artwork for ${opportunity.title}`}
           className="absolute inset-0 z-10 h-full w-full object-cover"
         />
       ) : (

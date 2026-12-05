@@ -1,4 +1,4 @@
-# CampusHub setup: Firebase Hosting + Supabase + Gemini
+ # CampusHub setup: Firebase Hosting + Supabase + Gemini
 
 ## 1. Run locally
 
@@ -10,7 +10,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Mock mode is enabled by default and stores data only in memory. Configure Supabase below to share saved profiles and events across users.
+Mock mode is enabled by default and stores data only in memory. Configure Supabase below to share profiles, opportunities, and uploaded images across users.
 
 ## 2. Configure Supabase
 
@@ -28,8 +28,12 @@ Mock mode is enabled by default and stores data only in memory. Configure Supaba
    npx.cmd supabase link --project-ref <project-ref>
    npx.cmd supabase db push
    ```
-   The migration creates the tables and row-level security policies, the public profile discovery function, and the `event-images` storage bucket.
-4. Restart `npm.cmd run dev` after changing `.env.local`. New accounts are students and must opt in to appear in **Find People**. Their email, age, goal, and resume are not included in the public directory.
+   The migrations create the tables and row-level security policies, the public profile discovery function, the `event-images` storage bucket, and the Realtime publication for opportunity changes. They allow JPEG images on any opportunity type. If you already applied earlier migrations, run `npx.cmd supabase db push` again to apply the image policy and enable live opportunity updates.
+4. Save `.env.local`, then restart the local Vite server so it reloads those values:
+   - In the VS Code terminal running the app, press **Ctrl+C**.
+   - Run `npm.cmd run dev` from the project folder again.
+   - Open the local URL printed in the terminal (usually `http://localhost:5173`).
+   If the app was not running, just run `npm.cmd run dev` once. New accounts are students and must opt in to appear in **Find People**. Their email, age, goal, and resume are not included in the public directory.
 5. To grant admin access, first register the admin account, then run this in the Supabase SQL Editor (replace the email):
    ```sql
    update public.profiles
@@ -37,7 +41,9 @@ Mock mode is enabled by default and stores data only in memory. Configure Supaba
    where email = 'admin@example.com';
    ```
 
-Profile and resume data are private to each account. A user's profile appears in another signed-in user's **Find People** directory only if that user checked the discovery opt-in; directory changes refresh about every 15 seconds while the page is open. Public event posts refresh about every 30 seconds.
+Profile and resume data are private to each account. A user's profile appears in another signed-in user's **Find People** directory only if that user checked the discovery opt-in; directory changes refresh about every 15 seconds while the page is open. Public opportunities update through Supabase Realtime, with a 30-second refresh as a fallback.
+
+To verify image publishing, sign in, open **Add Opportunity**, choose any opportunity type, select a JPEG up to 5 MB, complete the required fields, and publish. Confirm the image appears in the public feed. To verify it is shared, open the site in another browser or sign in as another user. If you see only demo data, check that `VITE_USE_MOCKS=false` is saved in `.env.local`.
 
 ## 3. Enable CampusBuddy Gemini chat
 
@@ -50,11 +56,11 @@ Profile and resume data are private to each account. A user's profile appears in
 
 The Gemini key stays server-side. CampusBuddy receives the signed-in user's prompt, limited profile matching context, current public opportunities, and opt-in directory metadata. Do not send passwords or other sensitive information in chat. The function limits each user to 20 messages per minute.
 
-## 4. Publish events and JPEGs
+## 4. Publish opportunities with JPEGs
 
-1. Sign in with an account promoted to `admin`.
-2. Open **Admin → Publish an event** (or **Add Opportunity** in the navigation), choose **Campus Event**, fill in its details and end time, and optionally select a JPEG up to 5 MB.
-3. Publish. The event appears in the public campus feed and its image is served from the public `event-images` bucket. Non-admin users can still submit opportunities; only admins can edit or delete posts.
+1. Sign in. To publish an event as an admin, open **Admin → Publish an event**; otherwise, use **Add Opportunity** in the navigation.
+2. Choose any opportunity type, fill in its details, and optionally select a JPEG up to 5 MB.
+3. Publish. The opportunity and its image appear in the public campus feed; images are served from the public `event-images` bucket. Non-admin users can submit opportunities; only admins can edit or delete posts.
 
 Images are retained until each event's `ends_at` time. The hourly cleanup removes them within about an hour after the end time. To enable it:
 

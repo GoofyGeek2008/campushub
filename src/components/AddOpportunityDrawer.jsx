@@ -137,11 +137,11 @@ export function AddOpportunityDrawer({
     if (imageFile) {
       const isJpeg = imageFile.type === 'image/jpeg' || /\.(jpe?g)$/i.test(imageFile.name);
       if (!isJpeg) {
-        setLocalError('Event images must be JPEG files.');
+        setLocalError('Opportunity images must be JPEG files.');
         return;
       }
       if (imageFile.size > 5 * 1024 * 1024) {
-        setLocalError('Event images must be 5 MB or smaller.');
+        setLocalError('Opportunity images must be 5 MB or smaller.');
         return;
       }
     }
@@ -271,10 +271,7 @@ export function AddOpportunityDrawer({
               </label>
               <select
                 value={type}
-                onChange={(e) => {
-                  setType(e.target.value);
-                  if (e.target.value !== 'event') setImageFile(null);
-                }}
+                onChange={(e) => setType(e.target.value)}
                 className="w-full bg-[#120C05] border-b border-amber-900/50 focus:border-amber-400 py-2 text-sm text-[#FFFBEB] focus:outline-none capitalize"
               >
                 {CONSTANTS.OPPORTUNITY_TYPES.map((t) => (
@@ -436,23 +433,21 @@ export function AddOpportunityDrawer({
             </div>
           </div>
 
-          {type === 'event' && (
-            <div>
-              <label htmlFor="event-image" className="block text-[11px] uppercase tracking-[0.12em] text-[#8C7A63] mb-1.5">
-                Event image (optional JPEG, up to 5 MB)
-              </label>
-              <input
-                id="event-image"
-                type="file"
-                accept=".jpg,.jpeg,image/jpeg"
-                onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                className="block w-full text-xs text-[#D6C7B2] file:mr-3 file:border-0 file:bg-amber-500/15 file:px-3 file:py-2 file:text-xs file:text-amber-200"
-              />
-              {imageFile && (
-                <p className="mt-1.5 text-[11px] text-[#8C7A63]">{imageFile.name}</p>
-              )}
-            </div>
-          )}
+          <div>
+            <label htmlFor="opportunity-image" className="block text-[11px] uppercase tracking-[0.12em] text-[#8C7A63] mb-1.5">
+              Opportunity image (optional JPEG, up to 5 MB)
+            </label>
+            <input
+              id="opportunity-image"
+              type="file"
+              accept=".jpg,.jpeg,image/jpeg"
+              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              className="block w-full text-xs text-[#D6C7B2] file:mr-3 file:border-0 file:bg-amber-500/15 file:px-3 file:py-2 file:text-xs file:text-amber-200"
+            />
+            {imageFile && (
+              <p className="mt-1.5 text-[11px] text-[#8C7A63]">{imageFile.name}</p>
+            )}
+          </div>
 
           {(localError || error) && (
             <p role="alert" className="text-xs text-rose-400">

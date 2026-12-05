@@ -211,25 +211,39 @@ export function App() {
   useEffect(() => {
     if (view !== 'public' && view !== 'dashboard') return;
     let active = true;
+    let refreshId = 0;
     const refreshOpportunities = async () => {
+      const currentRefreshId = ++refreshId;
       try {
         const nextOpportunities = await services.getOpportunities();
-        if (!active) return;
+        if (!active || currentRefreshId !== refreshId) return;
         setOpportunities(nextOpportunities);
         if (profile) {
           const nextMatches = await services.getMatches(profile, resumeText, nextOpportunities);
-          if (active) setMatches(nextMatches);
+          if (active && currentRefreshId === refreshId) setMatches(nextMatches);
         }
       } catch (err) {
-        if (active) setNotice(err?.message || 'Could not refresh campus opportunities.');
+        if (active && currentRefreshId === refreshId) {
+          setNotice(err?.message || 'Could not refresh campus opportunities.');
+        }
       }
     };
+    void refreshOpportunities();
+    const unsubscribe = services.subscribeToOpportunities(
+      () => void refreshOpportunities(),
+      (err) => {
+        if (active) {
+          setNotice(err?.message || 'Live opportunity updates are unavailable; retrying periodically.');
+        }
+      }
+    );
     const timer = setInterval(() => {
-      if (!document.hidden) refreshOpportunities();
+      if (!document.hidden) void refreshOpportunities();
     }, 30000);
     return () => {
       active = false;
       clearInterval(timer);
+      unsubscribe();
     };
   }, [view, profile, resumeText]);
 

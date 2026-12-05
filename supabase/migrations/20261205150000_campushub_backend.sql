@@ -18,6 +18,9 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+alter table public.profiles
+  add column if not exists updated_at timestamptz not null default now();
+
 create table if not exists public.opportunities (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -41,6 +44,10 @@ create table if not exists public.opportunities (
   constraint opportunity_dates_valid check (ends_at >= starts_at)
 );
 
+alter table public.opportunities
+  add column if not exists image_path text,
+  add column if not exists updated_at timestamptz not null default now();
+
 create table if not exists public.resumes (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   resume_text text not null default '',
@@ -54,6 +61,9 @@ create table if not exists public.participations (
   updated_at timestamptz not null default now(),
   primary key (user_id, opportunity_id)
 );
+
+alter table public.participations
+  add column if not exists updated_at timestamptz not null default now();
 
 create table if not exists public.hype_votes (
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -77,15 +87,41 @@ create table if not exists public.campusbuddy_rate_limits (
   request_count integer not null default 0
 );
 
-insert into public.site_settings (id, site_name, accent_color, hero_headline, hero_subheadline)
-values (
-  true,
-  'CampusHub',
-  '#F59E0B',
-  'Find the opportunities that actually fit you.',
-  'Internships, hackathons, scholarships and campus events ranked against your skills and academic trajectory—with plain-language reasoning on every match.'
-)
-on conflict (id) do nothing;
+do $$
+declare
+  id_type text;
+begin
+  select data_type into id_type
+  from information_schema.columns
+  where table_schema = 'public'
+    and table_name = 'site_settings'
+    and column_name = 'id';
+
+  if id_type = 'boolean' then
+    insert into public.site_settings (id, site_name, accent_color, hero_headline, hero_subheadline)
+    values (
+      true,
+      'CampusHub',
+      '#F59E0B',
+      'Find the opportunities that actually fit you.',
+      'Internships, hackathons, scholarships and campus events ranked against your skills and academic trajectory—with plain-language reasoning on every match.'
+    )
+    on conflict (id) do nothing;
+  elsif id_type in ('smallint', 'integer', 'bigint') then
+    insert into public.site_settings (id, site_name, accent_color, hero_headline, hero_subheadline)
+    values (
+      1,
+      'CampusHub',
+      '#F59E0B',
+      'Find the opportunities that actually fit you.',
+      'Internships, hackathons, scholarships and campus events ranked against your skills and academic trajectory—with plain-language reasoning on every match.'
+    )
+    on conflict (id) do nothing;
+  else
+    raise exception 'Unsupported public.site_settings.id type: %', id_type;
+  end if;
+end
+$$;
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -98,14 +134,17 @@ begin
 end;
 $$;
 
-create trigger profiles_set_updated_at
-before update on public.profiles
-for each row execute function public.set_updated_at();
-
+drop trigger if exists opportunities_set_updated_at on public.opportunities;
 create trigger opportunities_set_updated_at
 before update on public.opportunities
 for each row execute function public.set_updated_at();
 
+drop trigger if exists profiles_set_updated_at on public.profiles;
+create trigger profiles_set_updated_at
+before update on public.profiles
+for each row execute function public.set_updated_at();
+
+drop trigger if exists participations_set_updated_at on public.participations;
 create trigger participations_set_updated_at
 before update on public.participations
 for each row execute function public.set_updated_at();
@@ -166,6 +205,7 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_auth_user();
@@ -295,19 +335,23 @@ alter table public.participations enable row level security;
 alter table public.hype_votes enable row level security;
 alter table public.site_settings enable row level security;
 
+drop policy if exists "Users read their own profile" on public.profiles;
 create policy "Users read their own profile"
 on public.profiles for select to authenticated
 using (id = (select auth.uid()));
 
+drop policy if exists "Users update their own profile" on public.profiles;
 create policy "Users update their own profile"
 on public.profiles for update to authenticated
 using (id = (select auth.uid()))
 with check (id = (select auth.uid()));
 
+drop policy if exists "Public can read opportunities" on public.opportunities;
 create policy "Public can read opportunities"
 on public.opportunities for select to anon, authenticated
 using (true);
 
+drop policy if exists "Signed-in users can publish opportunities" on public.opportunities;
 create policy "Signed-in users can publish opportunities"
 on public.opportunities for insert to authenticated
 with check (
@@ -325,45 +369,55 @@ with check (
   )
 );
 
+drop policy if exists "Admins update opportunities" on public.opportunities;
 create policy "Admins update opportunities"
 on public.opportunities for update to authenticated
 using ((select public.is_admin()))
 with check ((select public.is_admin()));
 
+drop policy if exists "Admins delete opportunities" on public.opportunities;
 create policy "Admins delete opportunities"
 on public.opportunities for delete to authenticated
 using ((select public.is_admin()));
 
+drop policy if exists "Users manage their own resume" on public.resumes;
 create policy "Users manage their own resume"
 on public.resumes for all to authenticated
 using (user_id = (select auth.uid()))
 with check (user_id = (select auth.uid()));
 
+drop policy if exists "Users manage their own participation" on public.participations;
 create policy "Users manage their own participation"
 on public.participations for all to authenticated
 using (user_id = (select auth.uid()))
 with check (user_id = (select auth.uid()));
 
+drop policy if exists "Public can read hype counts" on public.hype_votes;
 create policy "Public can read hype counts"
 on public.hype_votes for select to anon, authenticated
 using (true);
 
+drop policy if exists "Users add their own hypes" on public.hype_votes;
 create policy "Users add their own hypes"
 on public.hype_votes for insert to authenticated
 with check (user_id = (select auth.uid()));
 
+drop policy if exists "Users remove their own hypes" on public.hype_votes;
 create policy "Users remove their own hypes"
 on public.hype_votes for delete to authenticated
 using (user_id = (select auth.uid()));
 
+drop policy if exists "Admins reset hypes" on public.hype_votes;
 create policy "Admins reset hypes"
 on public.hype_votes for delete to authenticated
 using ((select public.is_admin()));
 
+drop policy if exists "Public can read site settings" on public.site_settings;
 create policy "Public can read site settings"
 on public.site_settings for select to anon, authenticated
 using (true);
 
+drop policy if exists "Admins update site settings" on public.site_settings;
 create policy "Admins update site settings"
 on public.site_settings for update to authenticated
 using ((select public.is_admin()))
@@ -397,10 +451,12 @@ set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists "Public can view event images" on storage.objects;
 create policy "Public can view event images"
 on storage.objects for select to anon, authenticated
 using (bucket_id = 'event-images');
 
+drop policy if exists "Users upload event images to their own folder" on storage.objects;
 create policy "Users upload event images to their own folder"
 on storage.objects for insert to authenticated
 with check (
@@ -408,6 +464,7 @@ with check (
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
 
+drop policy if exists "Owners and admins delete event images" on storage.objects;
 create policy "Owners and admins delete event images"
 on storage.objects for delete to authenticated
 using (
